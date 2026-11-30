@@ -26,6 +26,7 @@
       {% set rb = request.state.reward_badge or 0 %}
       <a href="/admin">Elever{% if rb %} <span class="pill wait" title="Belöningar att godkänna">{{ rb }}</span>{% endif %}</a>
       <a href="/fakta" {{ 'class=active' if path.startswith('/fakta') }}>Fakta</a>
+      <a href="/matteverktyg" {{ 'class=active' if path.startswith('/matteverktyg') }}>Matteverktyg</a>
       <a href="/admin/uppgifter" {{ 'class=active' if path.startswith('/admin/uppgifter') }}>Uppgifter{% if tb %} <span class="pill wait" title="Väntar på granskning">{{ tb }}</span>{% endif %}</a>
       {% set eb = request.state.exercise_badge or 0 %}
       <a href="/admin/exercises" {{ 'class=active' if path.startswith('/admin/exercises') }}>Övningar{% if eb %} <span class="pill wait" title="Importerade övningar som väntar på ditt godkännande">{{ eb }}</span>{% endif %}</a>
@@ -34,10 +35,11 @@
       <a href="/admin/import">Importera</a>
       <a href="/admin/users">Användare</a>
     {% else %}
-      <a href="/home" {{ 'class=active' if not (path.startswith('/fakta') or path.startswith('/uppgifter') or path.startswith('/utveckling')) }}>Övningar</a>
+      <a href="/home" {{ 'class=active' if not (path.startswith('/fakta') or path.startswith('/uppgifter') or path.startswith('/utveckling') or path.startswith('/matteverktyg')) }}>Övningar</a>
       <a href="/fakta" {{ 'class=active' if path.startswith('/fakta') }}>Fakta</a>
       <a href="/uppgifter" {{ 'class=active' if path.startswith('/uppgifter') }}>Uppgifter{% if tb %} <span class="pill wait" title="Uppgifter att göra och nya svar från admin">{{ tb }}</span>{% endif %}</a>
       <a href="/utveckling" {{ 'class=active' if path.startswith('/utveckling') }}>Utveckling</a>
+      <a href="/matteverktyg" {{ 'class=active' if path.startswith('/matteverktyg') }}>Matteverktyg</a>
     {% endif %}
   </nav>
   <form method="post" action="/logout"><span class="muted">{{ user.display_name }}</span> <a class="btn ghost small" href="/tema" title="Byt utseende" aria-label="Byt utseende">🎨</a> <button class="ghost small">Logga ut</button></form>

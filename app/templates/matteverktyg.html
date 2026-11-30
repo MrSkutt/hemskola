@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% block title %}Matteverktyg – Hemskola{% endblock %}
+{% block mainclass %}wide{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="/static/matteverktyg.css?v={{ version.signature }}">
+<h1>Matteverktyg</h1>
+<p class="muted mt-lead">Räkna, rita grafer och testa formler. Allt räknas ut direkt i webbläsaren, och inget av det du skriver här sparas på servern.</p>
+<noscript><div class="notebox redo">Matteverktyget behöver JavaScript för att fungera. Slå på det i webbläsaren och ladda om sidan.</div></noscript>
+
+<div id="mt-app" hidden>
+  <div class="mt-tabs" role="tablist" aria-label="Verktyg">
+    <button type="button" role="tab" id="tabbtn-rakna" aria-controls="tab-rakna" data-tab="rakna">🧮 Räknare</button>
+    <button type="button" role="tab" id="tabbtn-grafer" aria-controls="tab-grafer" data-tab="grafer">📈 Grafer och tabeller</button>
+    <button type="button" role="tab" id="tabbtn-formler" aria-controls="tab-formler" data-tab="formler">📐 Formler</button>
+  </div>
+
+  <!-- ================= Räknare ================= -->
+  <section id="tab-rakna" role="tabpanel" aria-labelledby="tabbtn-rakna" class="card" hidden>
+    <div class="mt-bar">
+      <span class="mt-seg" role="group" aria-label="Vinklar i räknaren">
+        <button type="button" data-calc-angle="deg">Grader</button><button type="button" data-calc-angle="rad">Radianer</button>
+      </span>
+      <label class="mt-inline">Avrunda till
+        <select data-dec aria-label="Antal decimaler">
+          <option value="auto">så många som behövs</option>
+          <option value="0">0 decimaler</option><option value="1">1 decimal</option><option value="2">2 decimaler</option>
+          <option value="3">3 decimaler</option><option value="4">4 decimaler</option>
+        </select>
+      </label>
+    </div>
+    <form id="calc-form" class="mt-calcform" autocomplete="off">
+      <input id="calc-input" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"
+             placeholder="Skriv ett uttryck, till exempel 3,5 · (2 + 4)" aria-label="Uttryck">
+      <button type="submit">=</button>
+    </form>
+    <div id="calc-preview" class="mt-preview" aria-live="polite"></div>
+    <div id="calc-error" class="notebox redo" role="alert" hidden></div>
+    <div class="mt-keys" role="group" aria-label="Snabbknappar">
+      <button type="button" class="ghost small" data-ins="π">π</button>
+      <button type="button" class="ghost small" data-ins="√(" title="Roten ur">√</button>
+      <button type="button" class="ghost small" data-ins="^2" title="Upphöjt till 2">x²</button>
+      <button type="button" class="ghost small" data-ins="^" title="Upphöjt till">xʸ</button>
+      <button type="button" class="ghost small" data-ins="(">(</button>
+      <button type="button" class="ghost small" data-ins=")">)</button>
+      <button type="button" class="ghost small" data-ins="x">x</button>
+      <button type="button" class="ghost small" data-ins="ans" title="Senaste svaret">ans</button>
+      <button type="button" class="ghost small" data-ins="sin(">sin</button>
+      <button type="button" class="ghost small" data-ins="cos(">cos</button>
+      <button type="button" class="ghost small" data-ins="tan(">tan</button>
+      <button type="button" class="ghost small" data-ins="; " title="Skiljer tal åt i till exempel max(3; 7)">;</button>
+      <button type="button" class="ghost small" id="calc-back" title="Radera ett tecken" aria-label="Radera ett tecken">⌫</button>
+    </div>
+    <div id="calc-vars" class="mt-vars" hidden></div>
+    <ul id="calc-history" class="mt-history" aria-label="Uträkningar"></ul>
+    <p id="calc-empty" class="muted">Här kommer dina uträkningar. Prova <button type="button" class="mt-link" data-try="2 + 3 · 4">2 + 3 · 4</button>,
+      <button type="button" class="mt-link" data-try="x = 5">x = 5</button> och sedan
+      <button type="button" class="mt-link" data-try="3x + 1">3x + 1</button>, eller <button type="button" class="mt-link" data-try="f(x) = x^2 - 1">f(x) = x^2 - 1</button>
+      och sedan <button type="button" class="mt-link" data-try="f(4)">f(4)</button>.</p>
+    <details class="mt-help">
+      <summary>Så skriver du</summary>
+      <ul>
+        <li><strong>Räknesätt:</strong> <code>+</code> <code>-</code> <code>*</code> (gånger, eller ×) <code>/</code> (delat, eller ÷ och :) <code>^</code> (upphöjt till: <code>2^3</code> eller <code>2³</code>)</li>
+        <li><strong>Decimaler</strong> skrivs med komma: <code>3,5</code>. Mellan tal i en funktion använder du semikolon: <code>max(3; 7)</code></li>
+        <li><strong>Gånger kan utelämnas:</strong> <code>2x</code>, <code>3(x + 1)</code>, <code>2π</code>, <code>πr²</code></li>
+        <li><strong>Funktioner:</strong> <code>√16</code> eller <code>sqrt(16)</code>, <code>abs(-3)</code>, <code>sin(30)</code>, <code>cos</code>, <code>tan</code>, <code>asin</code>, <code>acos</code>, <code>atan</code>,
+          <code>ln</code>, <code>log</code> (tiobaslogaritm), <code>exp</code>, <code>round(3,14159; 2)</code>, <code>floor</code>, <code>ceil</code>, <code>min</code>, <code>max</code></li>
+        <li><strong>Talen:</strong> <code>π</code> (eller <code>pi</code>) och <code>e</code>. <code>50%</code> är 0,5 och <code>5!</code> är 120. <code>sin(30°)</code> går också.</li>
+        <li><strong>Variabler:</strong> skriv <code>x = 5</code> (en bokstav) och använd sedan <code>x</code> i andra uträkningar. <code>ans</code> är senaste svaret.</li>
+        <li><strong>Egna funktioner:</strong> <code>f(x) = 2x + 1</code>, sedan <code>f(3)</code>. Flera värden: <code>g(a; b) = a·b</code>.</li>
+        <li><strong>Vinklar</strong> räknas i grader som standard. Byt till radianer med knappen ovanför.</li>
+      </ul>
+    </details>
+  </section>
+
+  <!-- ================= Grafer och tabeller ================= -->
+  <section id="tab-grafer" role="tabpanel" aria-labelledby="tabbtn-grafer" hidden>
+    <div class="card">
+      <h2 class="mt-h">Funktioner</h2>
+      <div id="fn-list" class="mt-fns"></div>
+      <div class="mt-bar">
+        <button type="button" class="ghost small" id="fn-add">+ Lägg till funktion</button>
+        <span class="mt-seg" role="group" aria-label="Vinklar i grafen">
+          <button type="button" data-graph-angle="rad">Radianer</button><button type="button" data-graph-angle="deg">Grader</button>
+        </span>
+      </div>
+      <div class="mt-examples">Prova:
+        <button type="button" class="mt-chip" data-fn="3x">y = 3x</button>
+        <button type="button" class="mt-chip" data-fn="2x + 1">y = 2x + 1</button>
+        <button type="button" class="mt-chip" data-fn="x^2">y = x²</button>
+        <button type="button" class="mt-chip" data-fn="x^2 - 4">y = x² − 4</button>
+        <button type="button" class="mt-chip" data-fn="sin(x)">y = sin(x)</button>
+        <button type="button" class="mt-chip" data-fn="cos(x)">y = cos(x)</button>
+        <button type="button" class="mt-chip" data-fn="1/x">y = 1/x</button>
+        <button type="button" class="mt-chip" data-fn="sqrt(x)">y = √x</button>
+        <button type="button" class="mt-chip" data-fn="k*x + m">y = kx + m</button>
+        <button type="button" class="mt-chip" data-fn="2^x">y = 2ˣ</button>
+      </div>
+      <div id="fn-sliders" class="mt-sliders"></div>
+      <div class="mt-canvaswrap"><canvas id="graph" role="img" aria-label="Graf över funktionerna"></canvas></div>
+      <div id="graph-trace" class="mt-trace muted" aria-live="polite">Peka eller tryck på grafen för att läsa av värden. Dra för att flytta, scrolla eller nyp för att zooma.</div>
+      <div class="mt-bar mt-zoom">
+        <button type="button" class="ghost small" id="zoom-in" aria-label="Zooma in">＋</button>
+        <button type="button" class="ghost small" id="zoom-out" aria-label="Zooma ut">－</button>
+        <button type="button" class="ghost small" id="view-reset">Återställ</button>
+        <button type="button" class="ghost small" id="view-square" title="Lika lång enhet på båda axlarna">Lika skala</button>
+      </div>
+      <div class="mt-window" id="view-form">
+        <label>x från <input data-view="xmin" inputmode="text" autocomplete="off"></label>
+        <label>till <input data-view="xmax" inputmode="text" autocomplete="off"></label>
+        <label>y från <input data-view="ymin" inputmode="text" autocomplete="off"></label>
+        <label>till <input data-view="ymax" inputmode="text" autocomplete="off"></label>
+      </div>
+      <div id="view-error" class="mt-fielderror" role="alert" hidden></div>
+    </div>
+    <div class="card">
+      <h2 class="mt-h">Värdetabell</h2>
+      <div class="mt-window" id="table-form">
+        <label>x från <input data-table="from" inputmode="text" autocomplete="off"></label>
+        <label>till <input data-table="to" inputmode="text" autocomplete="off"></label>
+        <label>steg <input data-table="step" inputmode="text" autocomplete="off"></label>
+        <label class="mt-inline">Avrunda till
+          <select data-dec aria-label="Antal decimaler i tabellen">
+            <option value="auto">så många som behövs</option>
+            <option value="0">0 decimaler</option><option value="1">1 decimal</option><option value="2">2 decimaler</option>
+            <option value="3">3 decimaler</option><option value="4">4 decimaler</option>
+          </select>
+        </label>
+      </div>
+      <div id="table-error" class="mt-fielderror" role="alert" hidden></div>
+      <div id="table-wrap" class="mt-tablewrap"></div>
+    </div>
+  </section>
+
+  <!-- ================= Formler ================= -->
+  <section id="tab-formler" role="tabpanel" aria-labelledby="tabbtn-formler" hidden>
+    <div class="card">
+      <div id="formula-picker" class="mt-picker"></div>
+    </div>
+    <div id="formula-card" class="card"></div>
+  </section>
+</div>
+
+<script src="/static/mathcore.js?v={{ version.signature }}"></script>
+<script src="/static/matteverktyg.js?v={{ version.signature }}"></script>
+{% endblock %}

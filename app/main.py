@@ -446,6 +446,12 @@ def _fact_subjects(db, user) -> list:
     return logic.ordered_subjects(have)
 
 
+@app.get("/matteverktyg")
+def math_tool(request: Request, user=Depends(current_user)):
+    """Räknare, grafer och formelkort. Allt räknas i webbläsaren (static/mathcore.js), så sidan har ingen data från servern."""
+    return render(request, "matteverktyg.html")
+
+
 @app.get("/fakta")
 def facts_index(request: Request, user=Depends(current_user), db=Depends(database.get_db)):
     groups = logic.group_subjects(_fact_subjects(db, user))

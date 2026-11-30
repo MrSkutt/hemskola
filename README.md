@@ -4,6 +4,7 @@ Ett litet webbaserat övningssystem för hemmabruk: eleven gör ett inledande te
 på en nivå som anpassar sig, och gör statusprov då och då. Admin ser resultat och lägger in nya övningar.
 
 * 12 ämnen från start (matte, svenska, engelska, K-pop och åtta NO/SO-ämnen), nivå 1–5, ungefär åk 4–9: drygt 1 200 färdiga frågor plus generatorer som skapar nya
+* **Matteverktyg** (räknare med variabler, grafer och värdetabeller, formelkort som Pythagoras sats) på sidan `/matteverktyg`
 * Tyska finns med som valfritt extraämne (drygt 200 frågor, ordlista med artiklar och verbformer, faktasida och uppläsning), avstängt tills du slår på det för en elev
 * Backend: Python / FastAPI, databas: SQLite, webbserver: nginx, allt i Docker
 * Inloggning med rollerna **admin** och **elev** (flera elever går bra)
@@ -239,6 +240,25 @@ Det finns också en faktasida med kommandon (`app/facts/linux.md`).
 1. Gå till **Importera**, välj `exercises/linux.json` och låt **Granska först** vara ikryssad. Övningarna läggs in dolda.
 2. Läs igenom dem under **Övningar → Väntar på godkännande** och godkänn (*Godkänn alla* med ämnet Linux valt).
 3. Slå på Linux för de elever som ska ha det under **Elever → eleven → Ämnen för eleven**. Ingen elev ser något av detta förrän du gjort det.
+
+### Matteverktyg (räknare, grafer och formler)
+
+Länken **Matteverktyg** i menyn öppnar `/matteverktyg`, för både elever och admin. Den är inte knuten till något ämnesval, så alla inloggade ser den.
+Sidan har tre flikar (och adressen `#rakna`, `#grafer` eller `#formler/pythagoras` går direkt till rätt ställe):
+
+* **Räknare.** Skriv ett uttryck som `3,5 · (2 + 4)`, `√16`, `sin(30)` eller `2π`, och svaret visas redan medan man skriver. Variabler (`x = 5`, sedan `3x + 1`),
+  egna funktioner (`f(x) = x^2 - 1`, sedan `f(4)`), `ans` för senaste svaret och snabbknappar för π, √, x² med mera. Decimalkomma fungerar, och mellan tal i en funktion
+  används semikolon: `max(3; 7)`. Vinklar räknas i grader eller radianer (grader som standard). Felmeddelandena är på svenska och säger vad som är fel ("Man kan inte dela med noll").
+* **Grafer och tabeller.** Upp till sex funktioner som `3x`, `x^2 - 4` eller `sin(x)` ritas i ett koordinatsystem. Peka eller tryck för att läsa av värden, dra för att flytta,
+  scrolla eller nyp för att zooma, eller skriv in fönstret (`-2π` går bra). Skriver man `k*x + m` får man reglage för k och m. Under grafen finns en värdetabell
+  med eget start, slut och steg. Lodräta språng (som i `1/x` och `tan(x)`) ritas som glapp.
+* **Formler.** Kort med uträkning steg för steg: Pythagoras sats (hitta hypotenusan, hitta en katet, kolla om en triangel är rätvinklig, med figur), area och omkrets,
+  cirkel, volym, avstånd mellan punkter, trigonometri, procent, medelvärde/median/typvärde, hastighet, räta linjen och andragradsekvationer. Linje och andragradsekvation har en
+  knapp som ritar funktionen i grafen. Fälten tar också uttryck (`2*pi`) och decimalkomma.
+
+Allt räknas i webbläsaren och inget som skrivs sparas på servern. Det enda som kommer ihåg något är webbläsaren själv (valet av avrundning och grader/radianer).
+Inga externa bibliotek används, så sidan fungerar på ett hemnät utan internet. Uttryck tolkas av en egen parser (`app/static/mathcore.js`, ingen `eval`).
+Räknekärnan har egna tester som körs med `node tests/js/mathcore.test.js` (och av `pytest` när Node finns installerat).
 
 ### Tyska (valfritt extraämne)
 
