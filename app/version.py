@@ -5,7 +5,7 @@ import hashlib
 from functools import lru_cache
 from pathlib import Path
 
-RELEASE = "2026.11.30"
+RELEASE = "2026.12.20"
 SUFFIXES = {".py", ".html", ".css", ".js", ".json"}
 
 

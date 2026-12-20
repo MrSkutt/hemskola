@@ -4,7 +4,7 @@ Ett litet webbaserat övningssystem för hemmabruk: eleven gör ett inledande te
 på en nivå som anpassar sig, och gör statusprov då och då. Admin ser resultat och lägger in nya övningar.
 
 * 12 ämnen från start (matte, svenska, engelska, K-pop och åtta NO/SO-ämnen), nivå 1–5, ungefär åk 4–9: drygt 1 200 färdiga frågor plus generatorer som skapar nya
-* **Matteverktyg** (räknare med variabler, grafer och värdetabeller, formelkort som Pythagoras sats) på sidan `/matteverktyg`
+* **Matteverktyg** (räknare med variabler, grafer och värdetabeller, formelkort som Pythagoras sats och perfekta tal) på sidan `/matteverktyg`
 * Tyska finns med som valfritt extraämne (drygt 200 frågor, ordlista med artiklar och verbformer, faktasida och uppläsning), avstängt tills du slår på det för en elev
 * Backend: Python / FastAPI, databas: SQLite, webbserver: nginx, allt i Docker
 * Inloggning med rollerna **admin** och **elev** (flera elever går bra)
@@ -244,7 +244,7 @@ Det finns också en faktasida med kommandon (`app/facts/linux.md`).
 ### Matteverktyg (räknare, grafer och formler)
 
 Länken **Matteverktyg** i menyn öppnar `/matteverktyg`, för både elever och admin. Den är inte knuten till något ämnesval, så alla inloggade ser den.
-Sidan har tre flikar (och adressen `#rakna`, `#grafer` eller `#formler/pythagoras` går direkt till rätt ställe):
+Sidan har fyra flikar (och adressen `#rakna`, `#grafer`, `#formler/pythagoras` eller `#perfekta` går direkt till rätt ställe):
 
 * **Räknare.** Skriv ett uttryck som `3,5 · (2 + 4)`, `√16`, `sin(30)` eller `2π`, och svaret visas redan medan man skriver. Variabler (`x = 5`, sedan `3x + 1`),
   egna funktioner (`f(x) = x^2 - 1`, sedan `f(4)`), `ans` för senaste svaret och snabbknappar för π, √, x² med mera. Decimalkomma fungerar, och mellan tal i en funktion
@@ -255,10 +255,16 @@ Sidan har tre flikar (och adressen `#rakna`, `#grafer` eller `#formler/pythagora
 * **Formler.** Kort med uträkning steg för steg: Pythagoras sats (hitta hypotenusan, hitta en katet, kolla om en triangel är rätvinklig, med figur), area och omkrets,
   cirkel, volym, avstånd mellan punkter, trigonometri, procent, medelvärde/median/typvärde, hastighet, räta linjen och andragradsekvationer. Linje och andragradsekvation har en
   knapp som ritar funktionen i grafen. Fälten tar också uttryck (`2*pi`) och decimalkomma.
+* **Perfekta tal.** Tal som är lika med summan av sina delare (6 = 1 + 2 + 3). *Är talet perfekt?* visar alla delare och summan för tal upp till
+  en biljon, och säger om talet är perfekt, ymnigt (summan blir större) eller defekt (mindre). *Bygg ett perfekt tal* använder Euklides recept
+  2ᵖ⁻¹ · (2ᵖ − 1): eleven väljer p, sidan avgör med Lucas–Lehmer-testet om 2ᵖ − 1 är ett primtal och visar då hela talet (p = 521 ger 314 siffror,
+  högst p = 23 209). När det inte går förklaras varför, till exempel `2¹¹ − 1 = 2047 = 23 · 89`. Sist finns en tabell över alla 52 kända perfekta tal
+  med upptäcktsår, där de tal eleven själv byggt får en stjärna (sparas bara i webbläsaren). Räkningen ligger i `app/static/perfekta.js` (BigInt, ingen DOM)
+  och testas med `node tests/js/perfekta.test.js`. Faktasidan för matte har också ett avsnitt om perfekta tal.
 
 Allt räknas i webbläsaren och inget som skrivs sparas på servern. Det enda som kommer ihåg något är webbläsaren själv (valet av avrundning och grader/radianer).
 Inga externa bibliotek används, så sidan fungerar på ett hemnät utan internet. Uttryck tolkas av en egen parser (`app/static/mathcore.js`, ingen `eval`).
-Räknekärnan har egna tester som körs med `node tests/js/mathcore.test.js` (och av `pytest` när Node finns installerat).
+Räknekärnan har egna tester som körs med `node tests/js/mathcore.test.js` och `node tests/js/perfekta.test.js` (och av `pytest` när Node finns installerat).
 
 ### Tyska (valfritt extraämne)
 

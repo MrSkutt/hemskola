@@ -33,6 +33,22 @@ Ett **primtal** har exakt två delare: 1 och sig självt. Primtalen under 50 är
 
 Att **primtalsfaktorisera** är att skriva ett tal som en produkt av primtal: `60 = 2 · 2 · 3 · 5`.
 
+### Perfekta tal
+Ett tal är **perfekt** om summan av dess delare, utom talet självt, är lika med talet. De minsta är 6 och 28:
+= 6 | 1 + 2 + 3 = 6
+= 28 | 1 + 2 + 4 + 7 + 14 = 28
+Är summan större än talet kallas det ett *ymnigt tal* (12: 1 + 2 + 3 + 4 + 6 = 16), och är den mindre ett *defekt tal* (8: 1 + 2 + 4 = 7). De flesta tal är defekta.
+
+Redan Euklides visste hur man bygger perfekta tal: om `2ᵖ − 1` är ett primtal så är `2ᵖ⁻¹ · (2ᵖ − 1)` perfekt. Primtal av formen `2ᵖ − 1` kallas **Mersenneprimtal**.
+| p | 2ᵖ − 1 | Perfekt tal |
+|---|---|---|
+| 2 | 3 | 2 · 3 = 6 |
+| 3 | 7 | 4 · 7 = 28 |
+| 5 | 31 | 16 · 31 = 496 |
+| 7 | 127 | 64 · 127 = 8 128 |
+Det fungerar inte för alla p: `2¹¹ − 1 = 2047 = 23 · 89` är inget primtal. Bara 52 Mersenneprimtal är kända, så det finns 52 kända perfekta tal. Det största har över 82 miljoner siffror.
+> Ingen vet om det finns något **udda** perfekt tal, eller om det finns oändligt många perfekta tal. Det är några av matematikens äldsta olösta gåtor. Prova själv under *Matteverktyg → Perfekta tal*.
+
 ## Bråk, decimaltal och procent
 Ett bråk består av en **täljare** (överst) och en **nämnare** (underst). Nämnaren säger hur många lika stora delar helheten delats i.
 @diagram {"type": "fraction", "shape": "circle", "parts": 8, "shaded": 3}
