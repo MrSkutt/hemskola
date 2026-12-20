@@ -4,7 +4,7 @@
 {% block content %}
 <link rel="stylesheet" href="/static/matteverktyg.css?v={{ version.signature }}">
 <h1>Matteverktyg</h1>
-<p class="muted mt-lead">Räkna, rita grafer och testa formler. Allt räknas ut direkt i webbläsaren, och inget av det du skriver här sparas på servern.</p>
+<p class="muted mt-lead">Räkna, rita grafer, testa formler och leta perfekta tal. Allt räknas ut direkt i webbläsaren, och inget av det du skriver här sparas på servern.</p>
 <noscript><div class="notebox redo">Matteverktyget behöver JavaScript för att fungera. Slå på det i webbläsaren och ladda om sidan.</div></noscript>
 
 <div id="mt-app" hidden>
@@ -12,6 +12,7 @@
     <button type="button" role="tab" id="tabbtn-rakna" aria-controls="tab-rakna" data-tab="rakna">🧮 Räknare</button>
     <button type="button" role="tab" id="tabbtn-grafer" aria-controls="tab-grafer" data-tab="grafer">📈 Grafer och tabeller</button>
     <button type="button" role="tab" id="tabbtn-formler" aria-controls="tab-formler" data-tab="formler">📐 Formler</button>
+    <button type="button" role="tab" id="tabbtn-perfekta" aria-controls="tab-perfekta" data-tab="perfekta">✨ Perfekta tal</button>
   </div>
 
   <!-- ================= Räknare ================= -->
@@ -138,8 +139,62 @@
     </div>
     <div id="formula-card" class="card"></div>
   </section>
+
+  <!-- ================= Perfekta tal ================= -->
+  <section id="tab-perfekta" role="tabpanel" aria-labelledby="tabbtn-perfekta" hidden>
+    <div class="card">
+      <h2 class="mt-h">Är talet perfekt?</h2>
+      <p class="muted">Ett tal är <strong>perfekt</strong> om alla dess delare, utom talet självt, blir talet när man lägger ihop dem.</p>
+      <form id="pf-check-form" class="mt-calcform" autocomplete="off">
+        <input id="pf-check-input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" enterkeyhint="done"
+               placeholder="Skriv ett tal, till exempel 28" aria-label="Tal att kolla">
+        <button type="submit">Kolla</button>
+      </form>
+      <div class="mt-examples">Prova:
+        <button type="button" class="mt-chip" data-pf-try="6">6</button>
+        <button type="button" class="mt-chip" data-pf-try="12">12</button>
+        <button type="button" class="mt-chip" data-pf-try="28">28</button>
+        <button type="button" class="mt-chip" data-pf-try="35">35</button>
+        <button type="button" class="mt-chip" data-pf-try="496">496</button>
+        <button type="button" class="mt-chip" data-pf-try="8128">8128</button>
+      </div>
+      <div id="pf-check-out" aria-live="polite"></div>
+    </div>
+
+    <div class="card">
+      <h2 class="mt-h">Bygg ett perfekt tal</h2>
+      <p class="muted">Euklides upptäckte receptet för över 2000 år sedan: om <code>2ᵖ − 1</code> är ett primtal så är
+        <code>2ᵖ⁻¹ · (2ᵖ − 1)</code> ett perfekt tal. Välj ett p så tar datorn reda på om det fungerar.</p>
+      <form id="pf-build-form" class="mt-calcform" autocomplete="off">
+        <label class="mt-inline" for="pf-build-input">p =</label>
+        <input id="pf-build-input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" enterkeyhint="go"
+               placeholder="till exempel 7" aria-label="Exponenten p">
+        <button type="submit">Bygg</button>
+      </form>
+      <div class="mt-examples">Prova:
+        <button type="button" class="mt-chip" data-pf-p="2">p = 2</button>
+        <button type="button" class="mt-chip" data-pf-p="3">p = 3</button>
+        <button type="button" class="mt-chip" data-pf-p="4">p = 4</button>
+        <button type="button" class="mt-chip" data-pf-p="5">p = 5</button>
+        <button type="button" class="mt-chip" data-pf-p="11">p = 11</button>
+        <button type="button" class="mt-chip" data-pf-p="31">p = 31</button>
+        <button type="button" class="mt-chip" data-pf-p="127">p = 127</button>
+        <button type="button" class="mt-chip" data-pf-p="521">p = 521</button>
+      </div>
+      <div id="pf-build-out" aria-live="polite"></div>
+    </div>
+
+    <div class="card">
+      <h2 class="mt-h">Alla kända perfekta tal</h2>
+      <p class="muted">Bara <span id="pf-known-count">52</span> perfekta tal är kända. Alla är jämna, och ingen vet om det finns något udda.
+        Talen du har byggt själv får en stjärna. Tryck på ett p för att bygga talet.</p>
+      <p id="pf-found" class="mt-found"></p>
+      <div class="mt-tablewrap"><table id="pf-known"></table></div>
+    </div>
+  </section>
 </div>
 
 <script src="/static/mathcore.js?v={{ version.signature }}"></script>
+<script src="/static/perfekta.js?v={{ version.signature }}"></script>
 <script src="/static/matteverktyg.js?v={{ version.signature }}"></script>
 {% endblock %}

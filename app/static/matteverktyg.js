@@ -1,4 +1,5 @@
-/* Matteverktyget: räknare, grafer och tabeller, formelkort. Själva räkningen görs av mathcore.js (window.MathCore).
+/* Matteverktyget: räknare, grafer och tabeller, formelkort och perfekta tal. Själva räkningen görs av mathcore.js (window.MathCore)
+ * och perfekta.js (window.Perfekta).
  * Inget skickas till servern. Texter från användaren sätts alltid med textContent. */
 (function () {
   'use strict';
@@ -693,9 +694,191 @@
     return { select, render, ids: M.FORMULAS.map((f) => f.id), currentId: () => current.id };
   })();
 
+  // ------------------------------------------------------------------ perfekta tal
+
+  const perfect = (() => {
+    const P = window.Perfekta;
+    if (!P) return null;
+    const SUP = { 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
+    const sup = (n) => String(n).replace(/\d/g, (d) => SUP[d]);
+    const pow = (p) => '2' + sup(p);                                  // 2ᵖ
+    const mers = (p) => pow(p) + ' − 1';                              // 2ᵖ − 1
+    const plural = (n, one, many) => P.fmt(n) + ' ' + (n === 1 ? one : many);
+
+    // Ett långt tal kortas till början … slutet, så att raden går att läsa.
+    function short(value) {
+      const s = value.toString();
+      if (s.length <= 36) return P.fmt(value);
+      return P.groupDigits(s.slice(0, 12)) + ' … ' + P.groupDigits(s.slice(-12)) + ' (' + P.fmt(s.length) + ' siffror)';
+    }
+
+    const KNOWN_SMALL = new Map(P.KNOWN.filter((k) => k.p <= 31).map((k) => [P.perfectNumber(k.p).toString(), k]));
+    const when = (k) => (k.year === 0 ? 'Det har varit känt sedan antiken.' : 'Det hittades ' + k.year + (k.by === 'okänd' ? '.' : ' av ' + k.by + '.'));
+
+    // ---- vilka tal eleven själv har byggt (bara i den här webbläsaren)
+    const found = new Set(store.get('pfFound', '').split(',').filter((x) => /^\d+$/.test(x)).map(Number));
+    function markFound(p) {
+      if (found.has(p)) return;
+      found.add(p);
+      store.set('pfFound', Array.from(found).sort((a, b) => a - b).join(','));
+      renderKnown();
+    }
+
+    // ---- Är talet perfekt?
+    const checkForm = $('#pf-check-form'), checkInput = $('#pf-check-input'), checkOut = $('#pf-check-out');
+
+    function sumLine(divs, sum) {
+      if (divs.length <= 40) return divs.map((d) => P.fmt(d)).join(' + ') + ' = ' + P.fmt(sum);
+      return divs.slice(0, 15).map((d) => P.fmt(d)).join(' + ') + ' + … + ' + divs.slice(-3).map((d) => P.fmt(d)).join(' + ') + ' = ' + P.fmt(sum);
+    }
+
+    function runCheck() {
+      checkOut.textContent = '';
+      const r = P.check(checkInput.value);
+      if (r.status === 'empty') return;
+      if (r.status === 'error') { checkOut.append(el('div', { class: 'notebox redo', role: 'alert', text: r.error })); return; }
+      const n = P.fmt(r.n);
+      if (r.n === 1) {
+        checkOut.append(el('div', { class: 'notebox wait', text: '1 har inga delare utom sig självt, så summan blir 0. Talet 1 är inte perfekt.' }));
+        return;
+      }
+      const head = r.kind === 'perfect' ? n + ' är ett perfekt tal! ✨'
+        : r.kind === 'abundant' ? n + ' är inte perfekt. Summan blir för stor, så det är ett ymnigt tal.'
+          : n + ' är inte perfekt. Summan blir för liten, så det är ett defekt tal.';
+      checkOut.append(el('div', { class: 'notebox ' + (r.kind === 'perfect' ? 'good' : 'wait'), text: head }));
+      const dl = el('dl', { class: 'mt-results' }, [
+        el('dt', { text: 'Delare utom ' + n }), el('dd', { class: 'mt-sum', text: sumLine(r.divisors, r.sum) }),
+        el('dt', { text: 'Antal' }), el('dd', { text: plural(r.divisors.length, 'delare', 'delare') }),
+      ]);
+      checkOut.append(dl);
+      let note = '';
+      if (r.divisors.length === 1) note = n + ' är ett primtal, så den enda delaren förutom talet självt är 1.';
+      else if (r.kind === 'abundant') note = P.fmt(r.sum) + ' är ' + P.fmt(r.sum - r.n) + ' mer än ' + n + '.';
+      else if (r.kind === 'deficient') note = P.fmt(r.sum) + ' är ' + P.fmt(r.n - r.sum) + ' mindre än ' + n + '.';
+      else {
+        const k = KNOWN_SMALL.get(String(r.n));
+        if (k) note = 'Det är perfekt tal nummer ' + k.n + ', och det blir ' + pow(k.p - 1) + ' · (' + mers(k.p) + '). ' + when(k);
+      }
+      if (note) checkOut.append(el('p', { class: 'muted', text: note }));
+    }
+
+    checkForm.addEventListener('submit', (e) => { e.preventDefault(); runCheck(); });
+    $$('[data-pf-try]').forEach((b) => b.addEventListener('click', () => { checkInput.value = b.dataset.pfTry; runCheck(); }));
+
+    // ---- Bygg ett perfekt tal
+    const buildForm = $('#pf-build-form'), buildInput = $('#pf-build-input'), buildOut = $('#pf-build-out');
+    let job = 0;
+
+    function digitsBox(value, label) {
+      const text = P.groupDigits(value.toString(), ' ');             // vanligt mellanrum, så att raden bara bryts mellan grupperna
+      const box = el('div', { class: 'mt-digits', tabindex: '0', role: 'textbox', 'aria-readonly': 'true', 'aria-label': label, text });
+      const copy = el('button', { type: 'button', class: 'ghost small', text: 'Kopiera talet' });
+      copy.addEventListener('click', () => {
+        const done = () => { copy.textContent = 'Kopierat ✓'; setTimeout(() => { copy.textContent = 'Kopiera talet'; }, 1800); };
+        try { navigator.clipboard.writeText(value.toString()).then(done, () => { copy.textContent = 'Det gick inte att kopiera'; }); }
+        catch (e) { copy.textContent = 'Det gick inte att kopiera'; }
+      });
+      return el('div', {}, [box, el('div', { class: 'mt-actions' }, [copy])]);
+    }
+
+    function showBuild(r) {
+      buildOut.textContent = '';
+      if (r.status === 'error') { buildOut.append(el('div', { class: 'notebox redo', role: 'alert', text: r.error })); return; }
+      const p = r.p;
+      if (r.status === 'p-not-prime') {
+        const b = p / r.factor;
+        buildOut.append(el('div', { class: 'notebox redo', text: 'Det blir inget perfekt tal med p = ' + P.fmt(p) + '.' }));
+        buildOut.append(el('p', { text: P.fmt(p) + ' är inget primtal (' + P.fmt(p) + ' = ' + r.factor + ' · ' + P.fmt(b) + '). Då går ' + mers(p) + ' = ' + short(r.mersenne)
+          + ' alltid att dela med ' + mers(r.factor) + ' = ' + short(r.divisor) + ', så det är inte heller något primtal.' }));
+        buildOut.append(el('p', { class: 'muted', text: 'Tips: p måste vara ett primtal (2, 3, 5, 7, 11, 13 …). Men det räcker inte alltid, prova p = 11.' }));
+        return;
+      }
+      if (r.status === 'not-prime') {
+        buildOut.append(el('div', { class: 'notebox redo', text: 'Det blir inget perfekt tal med p = ' + P.fmt(p) + '.' }));
+        if (r.factor) {
+          const other = r.mersenne / r.factor;
+          buildOut.append(el('p', { text: 'p = ' + P.fmt(p) + ' är ett primtal, men ' + mers(p) + ' = ' + short(r.mersenne) + ' är det inte: det går att dela med '
+            + short(r.factor) + '. ' + short(r.mersenne) + ' = ' + short(r.factor) + ' · ' + short(other) + '.' }));
+        } else {
+          buildOut.append(el('p', { text: 'p = ' + P.fmt(p) + ' är ett primtal, men Lucas–Lehmer-testet visar att ' + mers(p) + ' inte är det. Dess delare är så stora att de är svåra att hitta.' }));
+        }
+        buildOut.append(el('p', { class: 'muted', text: 'Så är det för de flesta primtal p. Det är därför perfekta tal är så sällsynta.' }));
+        return;
+      }
+      // perfekt!
+      const k = r.known;
+      buildOut.append(el('div', { class: 'notebox good', text: 'Ja! ' + mers(p) + ' är ett primtal, så du har byggt ett perfekt tal! ✨' }));
+      const dl = el('dl', { class: 'mt-results' }, [
+        el('dt', { text: mers(p) }), el('dd', { text: short(r.mersenne) }),
+        el('dt', { text: 'Perfekt tal' }), el('dd', { text: r.digits <= 36 ? P.fmt(r.perfect) : plural(r.digits, 'siffra', 'siffror') }),
+      ]);
+      buildOut.append(dl);
+      const steps = [
+        mers(p) + ' = ' + short(r.mersenne),
+        p === 2 ? '3 är ett primtal' : 'Lucas–Lehmer-testet: börja med 4 och räkna s² − 2 (med resten vid division med ' + mers(p) + ') ' + plural(p - 2, 'gång', 'gånger') + '. Det blir 0, alltså är ' + mers(p) + ' ett primtal.',
+        pow(p - 1) + ' = ' + short(1n << BigInt(p - 1)),
+        pow(p - 1) + ' · (' + mers(p) + ') = ' + short(r.perfect),
+      ];
+      buildOut.append(el('details', { open: true }, [el('summary', { text: 'Så räknar vi' }), el('ol', { class: 'mt-steps' }, steps.map((s) => el('li', { text: s })))]));
+      if (k) buildOut.append(el('p', { text: 'Det här är perfekt tal nummer ' + k.n + ' av de ' + P.KNOWN.length + ' kända. ' + when(k) }));
+      if (r.digits > 36) buildOut.append(digitsBox(r.perfect, 'Det perfekta talet med alla siffror'));
+      if (r.perfect <= BigInt(P.MAX_DIVISOR_N)) {
+        buildOut.append(el('div', { class: 'mt-actions' }, [el('button', { type: 'button', class: 'ghost', text: 'Kolla att summan av delarna stämmer',
+          onclick: () => { checkInput.value = r.perfect.toString(); runCheck(); checkForm.scrollIntoView({ behavior: 'smooth', block: 'start' }); } })]));
+      }
+      markFound(p);
+    }
+
+    function runBuild() {
+      const raw = buildInput.value.replace(/[\s\u00a0\u202f]/g, '');
+      if (raw === '') { buildOut.textContent = ''; return; }
+      const p = /^\d+$/.test(raw) ? Number(raw) : NaN;
+      const id = ++job;
+      buildOut.textContent = '';
+      if (Number.isInteger(p) && p > 2000 && p <= P.MAX_P && P.isSmallPrime(p)) {
+        buildOut.append(el('p', { class: 'muted', text: 'Räknar … ' + mers(p) + ' har ' + P.fmt(P.mersenneDigits(p)) + ' siffror, så det kan ta en stund.' }));
+      }
+      // vänta ett ögonblick så att "Räknar …" hinner synas innan webbläsaren är upptagen
+      setTimeout(() => { if (id === job) showBuild(P.build(p)); }, 30);
+    }
+
+    buildForm.addEventListener('submit', (e) => { e.preventDefault(); runBuild(); });
+    function buildFor(p) { buildInput.value = String(p); runBuild(); buildForm.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    $$('[data-pf-p]').forEach((b) => b.addEventListener('click', () => { buildInput.value = b.dataset.pfP; runBuild(); }));
+
+    // ---- Alla kända
+    const knownTable = $('#pf-known'), foundNote = $('#pf-found');
+    $('#pf-known-count').textContent = String(P.KNOWN.length);
+
+    function renderKnown() {
+      knownTable.textContent = '';
+      const head = el('tr', {}, ['Nr', 'p', 'Hittat', 'Av', 'Siffror i talet'].map((t) => el('th', { scope: 'col', text: t })));
+      const body = el('tbody');
+      P.KNOWN.forEach((k) => {
+        const pCell = k.p <= P.MAX_P
+          ? el('button', { type: 'button', class: 'mt-link', text: P.fmt(k.p), 'aria-label': 'Bygg perfekt tal med p = ' + k.p, onclick: () => buildFor(k.p) })
+          : document.createTextNode(P.fmt(k.p));
+        body.append(el('tr', { class: found.has(k.p) ? 'mt-mine' : null }, [
+          el('td', { text: (found.has(k.p) ? '★ ' : '') + k.n }),
+          el('td', {}, [pCell]),
+          el('td', { text: k.year === 0 ? 'antiken' : String(k.year) }),
+          el('td', { class: 'mt-by', text: k.by }),
+          el('td', { text: P.fmt(P.perfectDigits(k.p)) }),
+        ]));
+      });
+      knownTable.append(el('thead', {}, [head]), body);
+      const mine = P.KNOWN.filter((k) => found.has(k.p)).length;
+      foundNote.textContent = mine ? 'Du har byggt ' + mine + ' av de ' + P.KNOWN.length + ' kända perfekta talen.' : '';
+      foundNote.hidden = !mine;
+    }
+    renderKnown();
+
+    return { focus: () => checkInput.focus() };
+  })();
+
   // ------------------------------------------------------------------ flikar och adress
 
-  const TABS = ['rakna', 'grafer', 'formler'];
+  const TABS = perfect ? ['rakna', 'grafer', 'formler', 'perfekta'] : ['rakna', 'grafer', 'formler'];
   let tab = null;
 
   function setHash(h) { try { history.replaceState(null, '', '#' + h); } catch (e) { /* ok */ } }
@@ -713,6 +896,7 @@
     if (push) setHash(name === 'formler' ? 'formler/' + formulas.currentId() : name);
     if (name === 'grafer') graph.schedule();
     if (name === 'rakna' && !('ontouchstart' in window)) calc.focus();
+    if (name === 'perfekta' && !('ontouchstart' in window)) perfect.focus();
   }
 
   $$('[role=tab]', app).forEach((b) => {
